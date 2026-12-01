@@ -399,13 +399,25 @@ function attachWebSocketFrames(client) {
 const adminController = createAdminController({
   configFilePath: ROUTING_CONFIG_PATH,
   frontendDir: FRONTEND_DIR,
-  getLiveMetrics: () => ({
-    players: Array.from(clients.values()).filter((c) => c.joined).length,
-    connections: clients.size,
-    coins: coins.size,
-    hallOfFameCount: hallOfFame.size,
-    stats: globalStats,
-  }),
+  getLiveMetrics: () => {
+    const joinedVps = Array.from(clients.values())
+      .filter((c) => c.joined)
+      .map((c) => ({
+        id: c.id,
+        name: c.name,
+        color: c.color,
+        score: c.score || 0,
+        backend: "vps",
+      }));
+    return {
+      players: joinedVps.length,
+      vpsRoster: joinedVps,
+      connections: clients.size,
+      coins: coins.size,
+      hallOfFameCount: hallOfFame.size,
+      stats: globalStats,
+    };
+  },
 });
 
 const server = http.createServer(async (req, res) => {

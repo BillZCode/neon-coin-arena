@@ -89,6 +89,11 @@
   let soundEnabled = true;
   let audioCtx = null;
   let pingTimer = null;
+  let presenceTimer = null;
+  const presenceSessionId =
+    typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+      ? crypto.randomUUID()
+      : `p-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
   let lastFrameTime = performance.now();
   let lastMoveSentAt = 0;
   let lastSentPos = { x: -1, y: -1, boosting: false };
@@ -586,6 +591,83 @@
     }
   }
 
+  function resolveClientPlatform() {
+    if (window.location.protocol === "file:") return "android";
+    if (isEmbeddedApp) {
+      return /Android/i.test(navigator.userAgent) ? "android" : "desktop";
+    }
+    return "web";
+  }
+
+  function resolveActiveBackend() {
+    if (!activeWsUrl) return "aws";
+    if (activeWsUrl.includes(".amazonaws.com")) return "aws";
+    if (
+      activeRouting.primaryWsUrl &&
+      activeWsUrl === activeRouting.primaryWsUrl &&
+      activeWsUrl !== activeRouting.fallbackWsUrl
+    ) {
+      return "aws";
+    }
+    return "vps";
+  }
+
+  function sendPresence(offline = false) {
+    const base = resolveControlBaseHttp();
+    if (!base) return;
+    const url = `${base}/api/presence`;
+    const me = selfId ? players.get(selfId) : null;
+    const payload = offline
+      ? { sessionId: presenceSessionId, offline: true }
+      : {
+          sessionId: presenceSessionId,
+          name: (me && me.name) || nameInput.value.trim() || "Player",
+          color: (me && me.color) || selectedColor,
+          score: (me && me.score) || 0,
+          backend: resolveActiveBackend(),
+          platform: resolveClientPlatform(),
+        };
+    const body = JSON.stringify(payload);
+    if (offline && typeof navigator !== "undefined" && typeof navigator.sendBeacon === "function") {
+      try {
+        navigator.sendBeacon(url, new Blob([body], { type: "application/json" }));
+        return;
+      } catch {
+        // fall through to fetch
+      }
+    }
+    fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body,
+      keepalive: offline,
+    }).catch(() => {});
+  }
+
+  function startPresenceHeartbeat() {
+    if (presenceTimer) clearInterval(presenceTimer);
+    sendPresence(false);
+    presenceTimer = setInterval(() => {
+      if (selfId && ws && ws.readyState === WebSocket.OPEN) {
+        sendPresence(false);
+      }
+    }, 12000);
+  }
+
+  function stopPresenceHeartbeat(notifyOffline = true) {
+    if (presenceTimer) {
+      clearInterval(presenceTimer);
+      presenceTimer = null;
+    }
+    if (notifyOffline && selfId) {
+      sendPresence(true);
+    }
+  }
+
+  window.addEventListener("pagehide", () => {
+    if (selfId) sendPresence(true);
+  });
+
   function handleServerMessage(msg) {
     switch (msg.type) {
       case "welcome": {
@@ -600,6 +682,7 @@
         appendChat("System", null, "Berhasil masuk arena! Kumpulkan koin & bintang sebanyak mungkin.", true);
         playTone(520, 0.14, "triangle", 0.08);
         updateLeaderboard();
+        startPresenceHeartbeat();
         break;
       }
       case "player_joined": {
@@ -707,6 +790,7 @@
 
   function disconnectClean() {
     connectAttemptId += 1;
+    stopPresenceHeartbeat(true);
     if (pingTimer) {
       clearInterval(pingTimer);
       pingTimer = null;

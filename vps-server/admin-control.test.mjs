@@ -14,7 +14,11 @@ test("Admin auth protects routing updates and public /api/routing exposes load-b
   const admin = createAdminController({
     configFilePath: cfgPath,
     frontendDir: tmpDir,
-    getLiveMetrics: () => ({ players: 3, coins: 12 }),
+    getLiveMetrics: () => ({
+      players: 1,
+      vpsRoster: [{ id: "vps-1", name: "VpsRunner", color: "#34d399", score: 25, backend: "vps" }],
+      coins: 12,
+    }),
     env: {
       ADMIN_USERNAME: "admin",
       ADMIN_PASSWORD_HASH: passHash,
@@ -88,6 +92,45 @@ test("Admin auth protects routing updates and public /api/routing exposes load-b
     assert.equal(afterPub.mode, "aws");
     assert.equal(afterPub.primaryWsUrl, "wss://newapi.execute-api.us-east-1.amazonaws.com/dev");
     assert.ok(fs.existsSync(cfgPath));
+
+    // 5b. Unified player presence counts both AWS & VPS players and removes offline ones
+    const presAws = await fetch(`${base}/api/presence`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        sessionId: "sess-aws-1",
+        name: "AwsPac",
+        color: "#38bdf8",
+        score: 80,
+        backend: "aws",
+        platform: "android",
+      }),
+    });
+    assert.equal(presAws.status, 200);
+
+    const statusBoth = await (
+      await fetch(`${base}/api/admin/status`, { headers: { Cookie: cookie } })
+    ).json();
+    assert.equal(statusBoth.live.awsPlayers, 1);
+    assert.equal(statusBoth.live.vpsPlayers, 1);
+    assert.equal(statusBoth.live.totalPlayers, 2);
+    assert.equal(statusBoth.live.roster.length, 2);
+    assert.equal(statusBoth.live.roster[0].name, "AwsPac");
+    assert.equal(statusBoth.live.roster[0].backend, "aws");
+    assert.equal(statusBoth.live.roster[0].platform, "android");
+
+    const presOff = await fetch(`${base}/api/presence`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ sessionId: "sess-aws-1", offline: true }),
+    });
+    assert.equal(presOff.status, 200);
+    const statusAfterOff = await (
+      await fetch(`${base}/api/admin/status`, { headers: { Cookie: cookie } })
+    ).json();
+    assert.equal(statusAfterOff.live.awsPlayers, 0);
+    assert.equal(statusAfterOff.live.vpsPlayers, 1);
+    assert.equal(statusAfterOff.live.totalPlayers, 1);
 
     // 6. Logout revokes session
     const logoutRes = await fetch(`${base}/api/admin/logout`, {

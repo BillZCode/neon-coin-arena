@@ -8,8 +8,13 @@ const SESSION_COOKIE = "nca_admin_session";
 const SESSION_TTL_MS = 12 * 60 * 60 * 1000;
 const RATE_WINDOW_MS = 15 * 60 * 1000;
 const RATE_MAX_FAILS = 10;
+const PRESENCE_TTL_MS = 35 * 1000;
+const MAX_PRESENCE_ENTRIES = 500;
+const AWS_HTTP_CACHE_MS = 4000;
 
 const VALID_MODES = new Set(["auto", "aws", "vps"]);
+const VALID_BACKENDS = new Set(["aws", "vps"]);
+const VALID_PLATFORMS = new Set(["web", "android", "desktop", "app"]);
 
 /**
  * Generates a salted scrypt password hash string: scrypt$<saltHex>$<hashHex>.
@@ -219,7 +224,9 @@ export function createAdminController({
 }) {
   const sessions = new Map();
   const failedLogins = new Map();
+  const presenceMap = new Map();
   const startedAt = Date.now();
+  let awsHttpCache = { url: "", fetchedAt: 0, players: [] };
 
   const fileDefaults = parseFrontendConfigDefaults(frontendDir);
   let routing = {
@@ -299,8 +306,170 @@ export function createAdminController({
     return Boolean(env.ADMIN_PASSWORD_HASH || env.ADMIN_PASSWORD);
   }
 
+  function prunePresence(now = Date.now()) {
+    for (const [key, entry] of presenceMap.entries()) {
+      if (now - entry.lastSeen > PRESENCE_TTL_MS) {
+        presenceMap.delete(key);
+      }
+    }
+  }
+
+  async function fetchAwsHttpLivePlayers() {
+    const base = routing.httpApiUrl || "";
+    if (!base || base.includes("YOUR_HTTP_API_ID")) return [];
+    const now = Date.now();
+    if (awsHttpCache.url === base && now - awsHttpCache.fetchedAt < AWS_HTTP_CACHE_MS) {
+      return awsHttpCache.players;
+    }
+    const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), 2200) : null;
+    try {
+      const res = await fetch(`${base.replace(/\/$/, "")}/leaderboard`, {
+        signal: ctrl ? ctrl.signal : undefined,
+      });
+      if (!res.ok) return [];
+      const data = await res.json();
+      const players = Array.isArray(data.livePlayers)
+        ? data.livePlayers.map((p, idx) => ({
+            id: `aws-http-${idx}-${String(p.name || "").toLowerCase()}`,
+            name: String(p.name || "Player").slice(0, 24),
+            color: /^#[0-9a-fA-F]{6}$/.test(String(p.color || "")) ? p.color : "#38bdf8",
+            score: Math.max(0, Number(p.score) || 0),
+            backend: "aws",
+            platform: "web",
+          }))
+        : [];
+      awsHttpCache = { url: base, fetchedAt: now, players };
+      return players;
+    } catch {
+      return [];
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
+
+  async function buildUnifiedLiveMetrics() {
+    const now = Date.now();
+    prunePresence(now);
+    const baseLive = getLiveMetrics ? getLiveMetrics() : {};
+    const vpsBaseRoster = Array.isArray(baseLive.vpsRoster) ? baseLive.vpsRoster : [];
+
+    // Match presence platform metadata for VPS players when available
+    const presenceByKey = new Map();
+    const awsRoster = [];
+    for (const entry of presenceMap.values()) {
+      if (entry.backend === "aws") {
+        awsRoster.push({
+          id: entry.id,
+          name: entry.name,
+          color: entry.color,
+          score: entry.score,
+          backend: "aws",
+          platform: entry.platform,
+        });
+      } else if (entry.backend === "vps") {
+        presenceByKey.set(entry.name.toLowerCase(), entry);
+      }
+    }
+
+    // Merge optional AWS HTTP API live players (deduplicated by lowercase name)
+    const awsHttpPlayers = await fetchAwsHttpLivePlayers();
+    const seenAwsNames = new Set(awsRoster.map((p) => p.name.toLowerCase()));
+    for (const p of awsHttpPlayers) {
+      const key = p.name.toLowerCase();
+      if (!seenAwsNames.has(key)) {
+        seenAwsNames.add(key);
+        awsRoster.push(p);
+      }
+    }
+
+    const vpsRoster = vpsBaseRoster.map((p) => {
+      const meta = presenceByKey.get(String(p.name || "").toLowerCase());
+      return {
+        id: p.id,
+        name: p.name,
+        color: p.color || "#38bdf8",
+        score: Number(p.score) || 0,
+        backend: "vps",
+        platform: meta?.platform || "web",
+      };
+    });
+
+    const vpsPlayers = vpsRoster.length || Number(baseLive.players) || 0;
+    const awsPlayers = awsRoster.length;
+    const totalPlayers = awsPlayers + vpsPlayers;
+    const roster = [...awsRoster, ...vpsRoster].sort((a, b) => (b.score || 0) - (a.score || 0));
+
+    return {
+      ...baseLive,
+      players: totalPlayers,
+      totalPlayers,
+      awsPlayers,
+      vpsPlayers,
+      roster,
+    };
+  }
+
   async function handleRequest(req, res, reqUrl) {
     const pathname = reqUrl.pathname;
+
+    // Public presence heartbeat from all clients (AWS WebSocket + VPS, Web + APK + Desktop)
+    if (pathname === "/api/presence") {
+      if (req.method === "OPTIONS") {
+        res.writeHead(204, {
+          "Access-Control-Allow-Origin": "*",
+          "Access-Control-Allow-Methods": "POST,OPTIONS",
+          "Access-Control-Allow-Headers": "Content-Type",
+        });
+        res.end();
+        return true;
+      }
+      if (req.method === "POST") {
+        let body;
+        try {
+          body = await readJsonBody(req, 4096);
+        } catch (err) {
+          sendJson(res, 400, { ok: false, error: err.message }, { "Access-Control-Allow-Origin": "*" });
+          return true;
+        }
+        const sessionId = String(body.sessionId || "").trim().slice(0, 64);
+        if (!sessionId) {
+          sendJson(res, 400, { ok: false, error: "sessionId required" }, { "Access-Control-Allow-Origin": "*" });
+          return true;
+        }
+        if (body.offline) {
+          presenceMap.delete(sessionId);
+          sendJson(res, 200, { ok: true }, { "Access-Control-Allow-Origin": "*" });
+          return true;
+        }
+        const backend = VALID_BACKENDS.has(String(body.backend || "").toLowerCase())
+          ? String(body.backend).toLowerCase()
+          : "aws";
+        const platform = VALID_PLATFORMS.has(String(body.platform || "").toLowerCase())
+          ? String(body.platform).toLowerCase()
+          : "web";
+        const name = String(body.name || "Player").trim().slice(0, 24) || "Player";
+        const color = /^#[0-9a-fA-F]{6}$/.test(String(body.color || "")) ? body.color : "#38bdf8";
+        const score = Math.max(0, Math.min(1000000, Math.round(Number(body.score) || 0)));
+
+        prunePresence();
+        if (!presenceMap.has(sessionId) && presenceMap.size >= MAX_PRESENCE_ENTRIES) {
+          const oldestKey = presenceMap.keys().next().value;
+          if (oldestKey) presenceMap.delete(oldestKey);
+        }
+        presenceMap.set(sessionId, {
+          id: sessionId,
+          name,
+          color,
+          score,
+          backend,
+          platform,
+          lastSeen: Date.now(),
+        });
+        sendJson(res, 200, { ok: true }, { "Access-Control-Allow-Origin": "*" });
+        return true;
+      }
+    }
 
     // Public read-only load balancer policy for game clients (.apk, .exe, web)
     if (pathname === "/api/routing" && req.method === "GET") {
@@ -421,7 +590,7 @@ export function createAdminController({
     }
 
     if (pathname === "/api/admin/status" && req.method === "GET") {
-      const live = getLiveMetrics ? getLiveMetrics() : {};
+      const live = await buildUnifiedLiveMetrics();
       sendJson(res, 200, {
         ok: true,
         admin: sess.username,

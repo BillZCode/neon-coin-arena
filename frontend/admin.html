@@ -52,6 +52,82 @@
       font-weight: 800;
       color: #f8fafc;
     }
+    .stat-sub {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--muted);
+    }
+    .roster-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .roster-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: 11px;
+      background: rgba(4, 8, 20, 0.72);
+      border: 1px solid var(--border);
+      font-size: 0.85rem;
+    }
+    .roster-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+    .roster-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .roster-name {
+      font-weight: 600;
+      color: #f8fafc;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .roster-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+    }
+    .badge-aws {
+      color: #bae6fd;
+      background: rgba(56, 189, 248, 0.16);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .badge-vps {
+      color: #a7f3d0;
+      background: rgba(16, 185, 129, 0.16);
+      border: 1px solid rgba(52, 211, 153, 0.45);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .badge-plat {
+      color: var(--muted);
+      background: rgba(148, 163, 184, 0.12);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      padding: 2px 7px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      font-size: 0.68rem;
+    }
+    .roster-empty {
+      font-size: 0.82rem;
+      color: var(--muted);
+      padding: 6px 2px;
+    }
     .probe-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
@@ -173,12 +249,23 @@
           <span id="statMode" class="stat-val">AUTO</span>
         </div>
         <div class="stat-card">
-          <span class="stat-label">Pemain VPS Online</span>
+          <span class="stat-label">Total Pemain Online</span>
           <span id="statPlayers" class="stat-val">0</span>
+          <span id="statPlayersSub" class="stat-sub">AWS: 0 • VPS: 0</span>
         </div>
         <div class="stat-card">
           <span class="stat-label">Uptime Control Server</span>
           <span id="statUptime" class="stat-val">0m</span>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <h2>Pemain Online Saat Ini (AWS &amp; VPS)</h2>
+          <span id="rosterSummary" class="stat-sub">Auto-refresh 5 detik</span>
+        </div>
+        <div id="rosterList" class="roster-list">
+          <div class="roster-empty">Belum ada pemain online di AWS maupun VPS.</div>
         </div>
       </section>
 
@@ -267,7 +354,11 @@
     const adminPass = document.getElementById("adminPass");
     const statMode = document.getElementById("statMode");
     const statPlayers = document.getElementById("statPlayers");
+    const statPlayersSub = document.getElementById("statPlayersSub");
     const statUptime = document.getElementById("statUptime");
+    const rosterList = document.getElementById("rosterList");
+    const rosterSummary = document.getElementById("rosterSummary");
+    let livePollTimer = null;
     const modeSelect = document.getElementById("modeSelect");
     const primaryWsInput = document.getElementById("primaryWsInput");
     const fallbackWsInput = document.getElementById("fallbackWsInput");
@@ -296,20 +387,108 @@
       return h > 0 ? `${h}j ${m}m` : `${m}m ${sec % 60}d`;
     }
 
-    function applyStatus(data) {
+    function renderRoster(live) {
+      const total = Number(live?.totalPlayers ?? live?.players ?? 0);
+      const awsCount = Number(live?.awsPlayers ?? 0);
+      const vpsCount = Number(live?.vpsPlayers ?? 0);
+      statPlayers.textContent = String(total);
+      if (statPlayersSub) {
+        statPlayersSub.textContent = `AWS: ${awsCount} • VPS: ${vpsCount}`;
+      }
+      if (rosterSummary) {
+        rosterSummary.textContent = total > 0
+          ? `${total} aktif (AWS ${awsCount}, VPS ${vpsCount}) • Auto-refresh 5d`
+          : "Auto-refresh 5 detik";
+      }
+      if (!rosterList) return;
+      const rows = Array.isArray(live?.roster) ? live.roster : [];
+      rosterList.innerHTML = "";
+      if (!rows.length) {
+        const empty = document.createElement("div");
+        empty.className = "roster-empty";
+        empty.textContent = "Belum ada pemain online di AWS maupun VPS.";
+        rosterList.appendChild(empty);
+        return;
+      }
+      rows.forEach((p) => {
+        const row = document.createElement("div");
+        row.className = "roster-row";
+
+        const left = document.createElement("div");
+        left.className = "roster-left";
+
+        const dot = document.createElement("span");
+        dot.className = "roster-dot";
+        dot.style.background = p.color || "#38bdf8";
+
+        const name = document.createElement("span");
+        name.className = "roster-name";
+        name.textContent = p.name || "Player";
+
+        const plat = document.createElement("span");
+        plat.className = "badge-plat";
+        plat.textContent = p.platform || "web";
+
+        left.append(dot, name, plat);
+
+        const right = document.createElement("div");
+        right.className = "roster-right";
+
+        const score = document.createElement("span");
+        score.style.color = "#fbbf24";
+        score.textContent = `${Number(p.score || 0)} pts`;
+
+        const badge = document.createElement("span");
+        const isAws = p.backend === "aws";
+        badge.className = isAws ? "badge-aws" : "badge-vps";
+        badge.textContent = isAws ? "AWS" : "VPS";
+
+        right.append(score, badge);
+        row.append(left, right);
+        rosterList.appendChild(row);
+      });
+    }
+
+    function applyStatus(data, includeForm = true) {
       const r = data.routing || {};
       statMode.textContent = formatMode(r.mode);
-      statPlayers.textContent = String(data.live?.players ?? 0);
+      renderRoster(data.live || {});
       statUptime.textContent = formatUptime(data.uptimeSec || 0);
-      modeSelect.value = r.mode || "auto";
-      primaryWsInput.value = r.primaryWsUrl || "";
-      fallbackWsInput.value = r.fallbackWsUrl || "";
-      httpApiInput.value = r.httpApiUrl || "";
+      if (includeForm) {
+        modeSelect.value = r.mode || "auto";
+        primaryWsInput.value = r.primaryWsUrl || "";
+        fallbackWsInput.value = r.fallbackWsUrl || "";
+        httpApiInput.value = r.httpApiUrl || "";
+      }
       probePrimaryUrl.textContent = r.primaryWsUrl || "-";
       probeFallbackUrl.textContent = r.fallbackWsUrl || "-";
       if (r.updatedAt) {
         updatedInfo.textContent = `Diperbarui: ${new Date(r.updatedAt).toLocaleString("id-ID")} (${r.updatedBy || "admin"})`;
       }
+    }
+
+    function stopLivePoll() {
+      if (livePollTimer) {
+        clearInterval(livePollTimer);
+        livePollTimer = null;
+      }
+    }
+
+    function startLivePoll() {
+      stopLivePoll();
+      livePollTimer = setInterval(async () => {
+        try {
+          const res = await fetch("/api/admin/status", { cache: "no-store" });
+          if (res.ok) {
+            const data = await res.json();
+            applyStatus(data, false);
+          } else if (res.status === 401) {
+            stopLivePoll();
+          }
+        } catch {
+          // ignore transient poll error
+        }
+      }, 5000);
     }
 
     async function runProbe() {
@@ -342,6 +521,7 @@
     async function loadDashboard() {
       const res = await fetch("/api/admin/status", { cache: "no-store" });
       if (!res.ok) {
+        stopLivePoll();
         loginView.classList.remove("hidden");
         dashboardView.classList.add("hidden");
         logoutBtn.classList.add("hidden");
@@ -351,7 +531,8 @@
       loginView.classList.add("hidden");
       dashboardView.classList.remove("hidden");
       logoutBtn.classList.remove("hidden");
-      applyStatus(data);
+      applyStatus(data, true);
+      startLivePoll();
       runProbe();
       return true;
     }
