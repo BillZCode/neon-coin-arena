@@ -222,12 +222,17 @@
 
   function normalizeFallbackForPageProtocol(url) {
     const isHttpsPage = window.location.protocol === "https:";
+    const isStaticHost = window.location.hostname.endsWith(".vercel.app");
     const canUseSameOriginWs =
       !isEmbeddedApp &&
+      !isStaticHost &&
       SAME_ORIGIN_WS_URL &&
       !isLocalhostHost(window.location.hostname);
 
     if (isHttpsPage && typeof url === "string" && url.startsWith("ws://")) {
+      if (typeof APP_CFG.VPS_WS_URL === "string" && APP_CFG.VPS_WS_URL.startsWith("wss://")) {
+        return APP_CFG.VPS_WS_URL;
+      }
       return canUseSameOriginWs ? SAME_ORIGIN_WS_URL : "";
     }
     return url || (canUseSameOriginWs ? SAME_ORIGIN_WS_URL : "");

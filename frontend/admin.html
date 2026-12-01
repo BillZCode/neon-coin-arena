@@ -246,15 +246,20 @@
     </div>
   </div>
 
+  <script src="config.js"></script>
   <script>
     const loginView = document.getElementById("loginView");
     const dashboardView = document.getElementById("dashboardView");
     const backToGameLink = document.getElementById("backToGameLink");
     const logoutBtn = document.getElementById("logoutBtn");
 
-    if (backToGameLink && /^admin(-game)?\./i.test(window.location.hostname)) {
-      const rootDomain = window.location.hostname.replace(/^admin(-game)?\./i, "");
-      backToGameLink.href = `${window.location.protocol}//game.${rootDomain}/`;
+    if (backToGameLink) {
+      if (window.NEON_ARENA_CONFIG && window.NEON_ARENA_CONFIG.GAME_URL) {
+        backToGameLink.href = window.NEON_ARENA_CONFIG.GAME_URL;
+      } else if (/^admin(-game)?\./i.test(window.location.hostname)) {
+        const rootDomain = window.location.hostname.replace(/^admin(-game)?\./i, "");
+        backToGameLink.href = `${window.location.protocol}//game.${rootDomain}/`;
+      }
     }
     const loginForm = document.getElementById("loginForm");
     const loginError = document.getElementById("loginError");
