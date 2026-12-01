@@ -7,7 +7,7 @@ if [[ -z "$VPS_TARGET" ]]; then
   echo "Usage: $0 <user@vps-host> (or set VPS_TARGET env var)" >&2
   exit 1
 fi
-VPS_PORT="${VPS_PORT:-80}"
+VPS_PORT="${VPS_PORT:-8080}"
 APP_DIR="/home/ubuntu/neon-coin-arena"
 
 echo "=== 1. Syncing frontend, vps-server & releases to ${VPS_TARGET}:${APP_DIR} ==="
@@ -48,6 +48,7 @@ WantedBy=multi-user.target
 EOF
 
 sudo systemctl daemon-reload
+sudo systemctl reset-failed neon-coin-arena >/dev/null 2>&1 || true
 sudo systemctl enable --now neon-coin-arena
 sudo systemctl restart neon-coin-arena
 sleep 1

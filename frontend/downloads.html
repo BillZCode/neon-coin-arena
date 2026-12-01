@@ -3,72 +3,105 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Unduh Neon Coin Arena — Android APK, Windows EXE &amp; Lainnya</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🪙</text></svg>" />
+  <title>Unduh Neon Coin Arena — Android, Windows, Linux &amp; macOS</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='44' fill='%230b1224' stroke='%2338bdf8' stroke-width='6'/><circle cx='50' cy='50' r='26' fill='%23fbbf24'/><path d='M54 32 L40 52 L50 52 L46 68 L60 48 L50 48 Z' fill='%230b1224'/></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Orbitron:wght@600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
   <style>
     .dl-shell {
+      position: relative;
+      z-index: 1;
       max-width: 1120px;
       margin: 0 auto;
-      padding: 18px;
+      padding: 18px 20px 32px;
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 18px;
     }
     .dl-hero {
-      background: linear-gradient(135deg, rgba(14, 165, 233, 0.16), rgba(79, 70, 229, 0.16));
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.16), rgba(99, 102, 241, 0.18), rgba(244, 114, 182, 0.12));
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
       border: 1px solid rgba(56, 189, 248, 0.35);
-      border-radius: 16px;
-      padding: 20px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 14px;
+      border-radius: 18px;
+      padding: 24px 26px;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.4);
     }
     .dl-hero h2 {
-      margin: 0 0 6px;
-      font-size: 1.35rem;
+      margin: 0 0 8px;
+      font-family: var(--font-display);
+      font-size: 1.38rem;
+      letter-spacing: 0.02em;
     }
     .dl-hero p {
       margin: 0;
       color: var(--muted);
-      font-size: 0.9rem;
-      line-height: 1.5;
-      max-width: 720px;
+      font-size: 0.92rem;
+      line-height: 1.55;
+      max-width: 760px;
     }
     .dl-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-      gap: 14px;
+      gap: 16px;
     }
     .dl-card {
       background: var(--panel);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
       border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 16px;
+      border-radius: 16px;
+      padding: 18px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 12px;
+      gap: 14px;
+      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+    .dl-card:hover {
+      transform: translateY(-3px);
+      border-color: rgba(56, 189, 248, 0.48);
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.45), 0 0 26px rgba(56, 189, 248, 0.12);
+    }
+    .dl-card-head {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      margin-bottom: 8px;
+    }
+    .platform-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      color: #7dd3fc;
+      flex-shrink: 0;
     }
     .dl-card h3 {
-      margin: 0 0 4px;
-      font-size: 1.05rem;
+      margin: 0;
+      font-size: 1.04rem;
+      font-weight: 700;
     }
     .dl-meta {
-      font-size: 0.82rem;
+      font-size: 0.83rem;
       color: var(--muted);
-      line-height: 1.45;
+      line-height: 1.5;
     }
     .dl-size {
       display: inline-block;
-      margin-top: 8px;
-      font-size: 0.76rem;
+      margin-top: 10px;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
       color: #bae6fd;
       background: rgba(56, 189, 248, 0.14);
       border: 1px solid rgba(56, 189, 248, 0.3);
-      padding: 2px 9px;
+      padding: 3px 10px;
       border-radius: 999px;
     }
     .dl-actions {
@@ -78,54 +111,78 @@
     }
     .dl-actions a {
       text-decoration: none;
-      text-align: center;
       flex: 1 1 auto;
     }
     .dl-note {
       background: var(--panel);
+      backdrop-filter: blur(18px);
       border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 15px 18px;
+      border-radius: 16px;
+      padding: 18px 20px;
       font-size: 0.85rem;
       color: var(--muted);
-      line-height: 1.55;
+      line-height: 1.65;
     }
     .dl-note code {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
       color: #a5f3fc;
-      background: rgba(15, 23, 42, 0.8);
-      padding: 2px 6px;
+      background: rgba(4, 8, 20, 0.85);
+      border: 1px solid var(--border);
+      padding: 2px 7px;
       border-radius: 6px;
     }
   </style>
 </head>
 <body>
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="ambient-orb orb-1"></div>
+    <div class="ambient-orb orb-2"></div>
+    <div class="ambient-grid"></div>
+  </div>
+
   <div class="dl-shell">
     <header class="topbar">
       <div class="brand">
-        <span class="brand-badge">AWS WebSocket</span>
-        <h1>Neon Coin Arena — Unduh Aplikasi</h1>
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 40 40" fill="none">
+            <rect x="2" y="2" width="36" height="36" rx="11" fill="#0b1329" stroke="#38bdf8" stroke-width="2" />
+            <circle cx="20" cy="20" r="10.5" fill="#fbbf24" />
+            <path d="M21.8 13.5L15.6 21H20.1L18.2 26.5L24.4 19H19.9L21.8 13.5Z" fill="#091024" />
+          </svg>
+        </div>
+        <h1>Neon Coin Arena</h1>
       </div>
       <div class="hud-pills">
-        <a class="btn btn-primary" href="index.html">🎮 Main di Browser Sekarang</a>
+        <a class="btn btn-primary" href="index.html">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M8 5.14v14l11-7-11-7z" />
+          </svg>
+          <span>Main di Browser</span>
+        </a>
       </div>
     </header>
 
     <section class="dl-hero">
-      <div>
-        <h2>Mainkan Bersama di Android, Windows, macOS, Linux &amp; Web</h2>
-        <p>
-          Semua versi aplikasi menggunakan arsitektur <strong>AWS Serverless</strong>
-          (API Gateway WebSocket &amp; HTTP API, AWS Lambda, DynamoDB + TTL, SQS, SNS, S3, SSM Parameter Store, EventBridge, CloudWatch)
-          sebagai backend utama di <code>us-east-1</code>,
-          serta memiliki tombol 1-klik ke <strong>Server VPS 24/7</strong> jika sesi AWS Learner Lab sedang tidak aktif.
-        </p>
-      </div>
+      <h2>Mainkan Bersama di Android, Windows, macOS, Linux &amp; Web</h2>
+      <p>
+        Pilih versi aplikasi untuk perangkat Anda. Semua pemain dapat langsung masuk ke arena multiplayer real-time,
+        mengumpulkan koin, bersaing di papan skor &amp; Hall of Fame, serta mengobrol langsung di dalam game.
+      </p>
     </section>
 
     <section class="dl-grid">
       <article class="dl-card">
         <div>
-          <h3>🤖 Android App (.apk)</h3>
+          <div class="dl-card-head">
+            <span class="platform-icon" aria-hidden="true">
+              <svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="5" y="2" width="14" height="20" rx="2" ry="2" />
+                <line x1="12" y1="18" x2="12.01" y2="18" />
+              </svg>
+            </span>
+            <h3>Android App (.apk)</h3>
+          </div>
           <div class="dl-meta">
             Aplikasi Android native berlayar penuh dengan tombol D-Pad &amp; Dash sentuh responsif (Android 7.0+).
             <br />
@@ -133,13 +190,22 @@
           </div>
         </div>
         <div class="dl-actions">
-          <a class="btn btn-primary" href="releases/NeonCoinArena-Android.apk" download>⬇ Unduh APK Android</a>
+          <a class="btn btn-primary" href="releases/NeonCoinArena-Android.apk" download>Unduh APK Android</a>
         </div>
       </article>
 
       <article class="dl-card">
         <div>
-          <h3>🪟 Windows Desktop (.exe)</h3>
+          <div class="dl-card-head">
+            <span class="platform-icon" aria-hidden="true">
+              <svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="3" width="20" height="14" rx="2" ry="2" />
+                <line x1="8" y1="21" x2="16" y2="21" />
+                <line x1="12" y1="17" x2="12" y2="21" />
+              </svg>
+            </span>
+            <h3>Windows Desktop (.exe)</h3>
+          </div>
           <div class="dl-meta">
             Aplikasi desktop single-file untuk Windows 10/11 (64-bit) menggunakan WebView2 GUI tanpa instalasi.
             <br />
@@ -147,13 +213,21 @@
           </div>
         </div>
         <div class="dl-actions">
-          <a class="btn btn-primary" href="releases/NeonCoinArena-Windows-x64.exe" download>⬇ Unduh Windows .exe</a>
+          <a class="btn btn-primary" href="releases/NeonCoinArena-Windows-x64.exe" download>Unduh Windows .exe</a>
         </div>
       </article>
 
       <article class="dl-card">
         <div>
-          <h3>🐧 Linux Desktop (64-bit)</h3>
+          <div class="dl-card-head">
+            <span class="platform-icon" aria-hidden="true">
+              <svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="4 17 10 11 4 5" />
+                <line x1="12" y1="19" x2="20" y2="19" />
+              </svg>
+            </span>
+            <h3>Linux Desktop (64-bit)</h3>
+          </div>
           <div class="dl-meta">
             Binary native x86_64 yang membuka jendela aplikasi game secara otomatis lewat Chromium/Chrome/Browser.
             <br />
@@ -161,13 +235,21 @@
           </div>
         </div>
         <div class="dl-actions">
-          <a class="btn btn-primary" href="releases/NeonCoinArena-Linux-amd64" download>⬇ Unduh Linux Binary</a>
+          <a class="btn btn-primary" href="releases/NeonCoinArena-Linux-amd64" download>Unduh Linux Binary</a>
         </div>
       </article>
 
       <article class="dl-card">
         <div>
-          <h3>🍎 macOS Desktop (M1-M4 / Intel)</h3>
+          <div class="dl-card-head">
+            <span class="platform-icon" aria-hidden="true">
+              <svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="4" width="18" height="12" rx="2" />
+                <path d="M2 20h20" />
+              </svg>
+            </span>
+            <h3>macOS Desktop</h3>
+          </div>
           <div class="dl-meta">
             Binary native macOS (Apple Silicon ARM64 &amp; Intel x64). Setelah diunduh, jalankan <code>chmod +x</code> di Terminal lalu buka.
             <br />
@@ -175,29 +257,23 @@
           </div>
         </div>
         <div class="dl-actions">
-          <a class="btn btn-primary" href="releases/NeonCoinArena-macOS-arm64" download>⬇ Apple Silicon</a>
-          <a class="btn btn-ghost" href="releases/NeonCoinArena-macOS-amd64" download>⬇ Intel x64</a>
+          <a class="btn btn-primary" href="releases/NeonCoinArena-macOS-arm64" download>Apple Silicon</a>
+          <a class="btn btn-ghost" href="releases/NeonCoinArena-macOS-amd64" download>Intel x64</a>
         </div>
       </article>
     </section>
 
     <section class="dl-note">
-      <strong>Info Koneksi &amp; Instalasi:</strong><br />
-      • <strong>Endpoint AWS WebSocket utama:</strong> <code id="awsWsEndpointLabel">wss://&lt;api-id&gt;.execute-api.us-east-1.amazonaws.com/dev</code><br />
+      <strong>Panduan Instalasi Singkat:</strong><br />
       • <strong>Android:</strong> Setelah mengunduh <code>NeonCoinArena-Android.apk</code>, buka file dan izinkan instalasi dari sumber ini (<em>Install unknown apps</em>).<br />
       • <strong>Windows:</strong> Jika muncul peringatan Windows SmartScreen untuk file <code>.exe</code> baru, klik <em>More info</em> → <em>Run anyway</em>.<br />
-      • <strong>Linux / macOS:</strong> Beri izin eksekusi terlebih dahulu dengan <code>chmod +x NeonCoinArena-*</code> lalu jalankan file tersebut.<br />
-      • <strong>Ganti Server Kapan Saja:</strong> Buka menu <em>⚙ Pengaturan Server (Opsional)</em> di lobi game untuk memilih antara <strong>AWS WebSocket Service</strong>, <strong>VPS 24/7</strong>, atau URL WebSocket kustom.
+      • <strong>Linux / macOS:</strong> Beri izin eksekusi terlebih dahulu dengan <code>chmod +x NeonCoinArena-*</code> lalu jalankan.<br />
+      • <strong>Ganti Server Kapan Saja:</strong> Buka menu <em>Pengaturan Server (Opsional)</em> di lobi game untuk memilih server atau URL WebSocket kustom.
     </section>
   </div>
 
   <script src="config.js"></script>
   <script>
-    const cfgEndpoint = window.NEON_ARENA_CONFIG?.AWS_WS_URL;
-    if (cfgEndpoint) {
-      const labelEl = document.getElementById("awsWsEndpointLabel");
-      if (labelEl) labelEl.textContent = cfgEndpoint;
-    }
     document.querySelectorAll("[data-artifact]").forEach(async (el) => {
       const path = el.dataset.artifact;
       try {

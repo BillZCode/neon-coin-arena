@@ -4,25 +4,93 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Neon Coin Arena</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🪙</text></svg>" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='44' fill='%230b1224' stroke='%2338bdf8' stroke-width='6'/><circle cx='50' cy='50' r='26' fill='%23fbbf24'/><path d='M54 32 L40 52 L50 52 L46 68 L60 48 L50 48 Z' fill='%230b1224'/></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Orbitron:wght@600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="ambient-orb orb-1"></div>
+    <div class="ambient-orb orb-2"></div>
+    <div class="ambient-grid"></div>
+  </div>
+
   <div class="app-shell">
     <header class="topbar">
       <div class="brand">
-        <h1>Neon Coin Arena</h1>
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 40 40" fill="none">
+            <defs>
+              <linearGradient id="logoGrad" x1="4" y1="4" x2="36" y2="36" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#38bdf8" />
+                <stop offset="0.55" stop-color="#818cf8" />
+                <stop offset="1" stop-color="#f472b6" />
+              </linearGradient>
+              <linearGradient id="coinGrad" x1="12" y1="10" x2="28" y2="30" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#fde68a" />
+                <stop offset="1" stop-color="#f59e0b" />
+              </linearGradient>
+            </defs>
+            <rect x="2" y="2" width="36" height="36" rx="11" fill="#0b1329" stroke="url(#logoGrad)" stroke-width="2" />
+            <circle cx="20" cy="20" r="10.5" fill="url(#coinGrad)" />
+            <path d="M21.8 13.5L15.6 21H20.1L18.2 26.5L24.4 19H19.9L21.8 13.5Z" fill="#091024" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>Neon Coin Arena</h1>
+        </div>
       </div>
+
       <div class="hud-pills">
-        <div id="statusPill" class="pill pill-offline">
+        <div id="statusPill" class="pill pill-offline" role="status" aria-live="polite">
           <span class="dot"></span>
           <span id="statusText">Disconnected</span>
         </div>
-        <div class="pill" id="pingPill">Ping: -- ms</div>
-        <div class="pill" id="onlinePill">Pemain: 0</div>
-        <a id="downloadAppLink" class="btn btn-ghost btn-download" href="downloads.html">📱 App (.apk / .exe)</a>
-        <button id="soundBtn" class="btn btn-ghost" type="button" title="Toggle Audio">🔊 Sound On</button>
-        <button id="disconnectBtn" class="btn btn-danger hidden" type="button">Disconnect</button>
+
+        <div class="pill pill-mono" id="pingPill">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M2 20h.01M7 20v-4M12 20v-8M17 20V8M22 4v16" />
+          </svg>
+          <span>Ping: -- ms</span>
+        </div>
+
+        <div class="pill pill-mono" id="onlinePill">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+            <circle cx="9" cy="7" r="4" />
+            <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
+          </svg>
+          <span>Pemain: 0</span>
+        </div>
+
+        <a id="downloadAppLink" class="btn btn-ghost btn-download" href="downloads.html">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="7 10 12 15 17 10" />
+            <line x1="12" y1="15" x2="12" y2="3" />
+          </svg>
+          <span>Unduh App</span>
+        </a>
+
+        <button id="soundBtn" class="btn btn-ghost" type="button" title="Toggle Audio">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+          </svg>
+          <span id="soundBtnText">Sound On</span>
+        </button>
+
+        <button id="disconnectBtn" class="btn btn-danger hidden" type="button">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+            <polyline points="16 17 21 12 16 7" />
+            <line x1="21" y1="12" x2="9" y2="12" />
+          </svg>
+          <span>Keluar</span>
+        </button>
       </div>
     </header>
 
@@ -31,80 +99,141 @@
         <div class="canvas-wrap">
           <canvas id="arenaCanvas" width="960" height="600"></canvas>
 
+          <div id="comboBadge" class="combo-badge hidden" aria-live="polite">
+            <span class="combo-label">COMBO</span>
+            <span id="comboCountText" class="combo-num">x2</span>
+          </div>
+
           <div id="lobbyOverlay" class="lobby-overlay">
             <div class="lobby-card">
-              <h2>Masuk Arena Multiplayer</h2>
-              <p class="lobby-sub">
-                Kumpulkan koin &amp; bintang terbanyak, pakai <strong>Dash</strong> untuk menyalip lawan, dan ngobrol langsung di arena!
-              </p>
+              <div class="lobby-header">
+                <div class="avatar-preview-wrap" aria-hidden="true">
+                  <div class="avatar-preview-ring"></div>
+                  <div id="avatarPreviewOrb" class="avatar-preview-orb">
+                    <span class="avatar-preview-visor"></span>
+                  </div>
+                </div>
+                <div class="lobby-title-group">
+                  <h2>Masuk Arena</h2>
+                  <p class="lobby-sub">
+                    Kejar koin, aktifkan <strong>Dash</strong>, dan rebut posisi <strong>#1</strong> secara real-time!
+                  </p>
+                </div>
+              </div>
 
               <form id="joinForm" class="lobby-form">
                 <label class="field">
                   <span>Nickname Pemain</span>
-                  <input id="nameInput" type="text" maxlength="18" placeholder="Contoh: CyberFox" required />
+                  <input id="nameInput" type="text" maxlength="18" placeholder="Contoh: CyberFox" autocomplete="off" required />
                 </label>
 
                 <div class="field">
-                  <span>Warna Avatar</span>
+                  <div class="field-row-between">
+                    <span>Pilih Warna Avatar</span>
+                    <span id="avatarPreviewTag" class="preview-tag">Cyber-000</span>
+                  </div>
                   <div id="colorPicker" class="color-picker"></div>
                 </div>
 
                 <details class="server-advanced">
-                  <summary>⚙ Pengaturan Server (Opsional)</summary>
-                  <div class="server-presets" style="margin-top:8px;">
+                  <summary>
+                    <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <circle cx="12" cy="12" r="3" />
+                      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+                    </svg>
+                    <span>Pengaturan Server (Opsional)</span>
+                  </summary>
+                  <div class="server-presets">
                     <label class="field">
                       <span>Pilih Server Multiplayer</span>
                       <select id="serverPreset" class="field-select">
-                        <option value="aws">☁️ AWS WebSocket Service (us-east-1)</option>
-                        <option value="vps">🌐 Server VPS 24/7</option>
-                        <option value="custom">🔧 Endpoint WebSocket Kustom</option>
+                        <option value="aws">AWS WebSocket Service (us-east-1)</option>
+                        <option value="vps">Server VPS 24/7</option>
+                        <option value="custom">Endpoint WebSocket Kustom</option>
                       </select>
                     </label>
-                    <label class="field" style="margin-top:8px;">
+                    <label class="field">
                       <span>WebSocket Endpoint URL</span>
                       <input id="wsUrlInput" type="url" placeholder="wss://... atau ws://..." required />
                     </label>
                   </div>
                 </details>
 
-                <div id="lobbyError" class="lobby-error hidden"></div>
+                <div id="lobbyError" class="lobby-error hidden" role="alert"></div>
 
-                <button id="connectBtn" class="btn btn-primary btn-lg" type="submit">
-                  Hubungkan &amp; Main Sekarang
+                <button id="connectBtn" class="btn btn-primary btn-lg btn-glow" type="submit">
+                  <svg class="icon-md" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M8 5.14v14l11-7-11-7z" />
+                  </svg>
+                  <span>Hubungkan &amp; Main Sekarang</span>
                 </button>
               </form>
 
               <div class="controls-hint">
-                <span><strong>Gerak:</strong> W A S D / Panah</span>
-                <span><strong>Dash:</strong> Spasi / Shift</span>
-                <span><strong>Chat:</strong> Klik kolom chat / Enter</span>
+                <span class="hint-chip"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Gerak</span>
+                <span class="hint-chip"><kbd>Spasi</kbd> Dash</span>
+                <span class="hint-chip"><kbd>Enter</kbd> Chat</span>
               </div>
             </div>
           </div>
         </div>
 
         <div class="arena-footer">
-          <div class="dash-bar-wrap">
-            <span class="dash-label">Dash (Spasi)</span>
-            <div class="dash-track"><div id="dashFill" class="dash-fill"></div></div>
-            <span id="turboBadge" class="turbo-badge hidden">⚡ TURBO AKTIF!</span>
+          <div class="arena-footer-left">
+            <div class="dash-bar-wrap">
+              <div class="dash-meta">
+                <span class="dash-label">ENERGY DASH</span>
+                <span id="dashReadyState" class="dash-state">READY</span>
+              </div>
+              <div class="dash-track"><div id="dashFill" class="dash-fill"></div></div>
+              <span id="turboBadge" class="turbo-badge hidden">TURBO x1.5</span>
+            </div>
+
+            <div class="loot-legend" aria-label="Nilai koin arena">
+              <span class="loot-item"><i class="loot-dot loot-gold"></i>+10</span>
+              <span class="loot-item"><i class="loot-dot loot-gem"></i>+25</span>
+              <span class="loot-item"><i class="loot-dot loot-boost"></i>Turbo +15</span>
+              <span class="loot-item"><i class="loot-dot loot-star"></i>Star +50</span>
+            </div>
           </div>
+
           <div class="touch-controls">
-            <button class="btn btn-pad" data-dir="up" type="button">▲</button>
-            <button class="btn btn-pad" data-dir="left" type="button">◀</button>
-            <button class="btn btn-pad" data-dir="down" type="button">▼</button>
-            <button class="btn btn-pad" data-dir="right" type="button">▶</button>
-            <button id="dashBtn" class="btn btn-accent" type="button">⚡ Dash</button>
+            <div class="dpad-cluster">
+              <button class="btn btn-pad" data-dir="up" type="button" aria-label="Atas">▲</button>
+              <div class="dpad-mid">
+                <button class="btn btn-pad" data-dir="left" type="button" aria-label="Kiri">◀</button>
+                <button class="btn btn-pad" data-dir="down" type="button" aria-label="Bawah">▼</button>
+                <button class="btn btn-pad" data-dir="right" type="button" aria-label="Kanan">▶</button>
+              </div>
+            </div>
+            <button id="dashBtn" class="btn btn-accent btn-dash-arcade" type="button">
+              <svg class="icon-sm" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z" />
+              </svg>
+              <span>DASH</span>
+            </button>
           </div>
         </div>
       </section>
 
       <aside class="side-panel">
-        <section class="card">
+        <section class="card leaderboard-card">
           <div class="card-header">
-            <div class="lb-tabs">
-              <button id="tabLiveLb" class="btn btn-tab active" type="button">Live Arena</button>
-              <button id="tabHofLb" class="btn btn-tab" type="button">🏆 Hall of Fame</button>
+            <div class="lb-tabs" role="tablist">
+              <button id="tabLiveLb" class="btn btn-tab active" type="button" role="tab" aria-selected="true">
+                Live Arena
+              </button>
+              <button id="tabHofLb" class="btn btn-tab" type="button" role="tab" aria-selected="false">
+                <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
+                  <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
+                  <path d="M4 22h16" />
+                  <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" />
+                  <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" />
+                  <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
+                </svg>
+                <span>Hall of Fame</span>
+              </button>
             </div>
             <span id="selfScoreBadge" class="score-badge">Skor: 0</span>
           </div>
@@ -116,26 +245,36 @@
 
         <section class="card chat-card">
           <div class="card-header">
-            <h2>💬 Obrolan Pemain</h2>
-            <span class="mini-note">Real-time</span>
+            <div class="card-title-row">
+              <svg class="icon-sm icon-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+              </svg>
+              <h2>Obrolan Pemain</h2>
+            </div>
+            <span class="live-chip"><i class="live-chip-dot"></i>Live</span>
           </div>
           <div id="chatMessages" class="chat-messages">
-            <div class="chat-empty">Masuk ke arena untuk mengobrol dengan pemain lain.</div>
+            <div class="chat-empty">Masuk ke arena untuk mulai mengobrol dengan pemain lain.</div>
           </div>
           <div class="quick-chat">
-            <button class="btn btn-quick" data-chat="👋 Halo semua!" type="button" disabled>👋 Halo!</button>
-            <button class="btn btn-quick" data-chat="🔥 Mantap!" type="button" disabled>🔥 Mantap</button>
-            <button class="btn btn-quick" data-chat="⚡ Gas terus!" type="button" disabled>⚡ Gas!</button>
-            <button class="btn btn-quick" data-chat="🏆 GG!" type="button" disabled>🏆 GG!</button>
+            <button class="btn btn-quick" data-chat="Halo semua!" type="button" disabled>Halo!</button>
+            <button class="btn btn-quick" data-chat="Mantap!" type="button" disabled>Mantap</button>
+            <button class="btn btn-quick" data-chat="Gas terus!" type="button" disabled>Gas!</button>
+            <button class="btn btn-quick" data-chat="GG!" type="button" disabled>GG!</button>
           </div>
           <form id="chatForm" class="chat-form">
-            <input id="chatInput" type="text" maxlength="160" placeholder="Tulis pesan ke pemain lain..." disabled />
-            <button id="chatSendBtn" class="btn btn-primary" type="submit" disabled>Kirim</button>
+            <input id="chatInput" type="text" maxlength="160" placeholder="Tulis pesan ke arena..." autocomplete="off" disabled />
+            <button id="chatSendBtn" class="btn btn-primary btn-send" type="submit" disabled aria-label="Kirim pesan">
+              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="22" y1="2" x2="11" y2="13" />
+                <polygon points="22 2 15 22 11 13 2 9 22 2" />
+              </svg>
+            </button>
           </form>
         </section>
 
         <div class="dev-toggle-row">
-          <button id="toggleLogBtn" class="btn btn-ghost btn-xs" type="button">⚙ Tampilkan Log Teknis</button>
+          <button id="toggleLogBtn" class="btn btn-ghost btn-xs" type="button">Tampilkan Log Teknis</button>
         </div>
 
         <section id="logCard" class="card log-card hidden">
