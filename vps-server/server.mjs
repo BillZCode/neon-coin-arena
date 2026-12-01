@@ -4,10 +4,12 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { createAdminController } from "./admin-control.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const FRONTEND_DIR = path.resolve(__dirname, "..", "frontend");
 const RELEASES_DIR = path.resolve(__dirname, "..", "releases");
+const ROUTING_CONFIG_PATH = path.resolve(__dirname, "routing-config.json");
 
 const PORT = Number(process.env.PORT || 8080);
 const HOST = process.env.HOST || "0.0.0.0";
@@ -394,11 +396,33 @@ function attachWebSocketFrames(client) {
   client.socket.on("error", () => cleanupClient(client.id));
 }
 
-const server = http.createServer((req, res) => {
+const adminController = createAdminController({
+  configFilePath: ROUTING_CONFIG_PATH,
+  frontendDir: FRONTEND_DIR,
+  getLiveMetrics: () => ({
+    players: Array.from(clients.values()).filter((c) => c.joined).length,
+    connections: clients.size,
+    coins: coins.size,
+    hallOfFameCount: hallOfFame.size,
+    stats: globalStats,
+  }),
+});
+
+const server = http.createServer(async (req, res) => {
   const reqUrl = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
   if (reqUrl.pathname === "/health") {
     res.writeHead(200, { "Content-Type": "application/json" });
     res.end(JSON.stringify({ ok: true, players: clients.size, coins: coins.size }));
+    return;
+  }
+
+  try {
+    const handled = await adminController.handleRequest(req, res, reqUrl);
+    if (handled) return;
+  } catch (err) {
+    console.error("Admin API error:", err);
+    res.writeHead(500, { "Content-Type": "application/json" });
+    res.end(JSON.stringify({ ok: false, error: "Internal server error" }));
     return;
   }
 
@@ -465,6 +489,8 @@ const server = http.createServer((req, res) => {
   let relPath = reqUrl.pathname === "/" ? "/index.html" : reqUrl.pathname;
   if (relPath === "/downloads" || relPath === "/downloads/") {
     relPath = "/downloads.html";
+  } else if (relPath === "/admin" || relPath === "/admin/") {
+    relPath = "/admin.html";
   }
   try {
     relPath = decodeURIComponent(relPath);

@@ -47,6 +47,14 @@ cp frontend/config.example.js frontend/config.js
 
 Lalu isi nilai `AWS_WS_URL`, `AWS_HTTP_API_URL`, serta opsional `VPS_WS_URL` / `VPS_HOST` di `frontend/config.js`. Bila `VPS_WS_URL` dikosongkan dan game dijalankan di atas `vps-server/server.mjs`, klien otomatis memakai WebSocket same-origin (`/ws`).
 
+## Load Balancer Otomatis & Panel Administrator (`/admin`)
+
+Pemain reguler tidak lagi melihat menu pemilihan server maupun log teknis — seluruh klien (Web, Android `.apk`, Windows `.exe`, Linux, macOS) secara otomatis mengambil kebijakan routing dari `GET /api/routing`:
+
+- **Mode `auto` (Default):** Mencoba koneksi langsung ke **AWS WebSocket (`primaryWsUrl`)** terlebih dahulu; bila AWS tidak aktif/gagal, klien otomatis melakukan failover ke **Server VPS 24/7 (`fallbackWsUrl`)** tanpa mengganggu pemain.
+- **Mode `aws` / `vps`:** Dapat dikunci secara global oleh administrator dari dashboard `/admin` tanpa perlu rebuild aplikasi.
+- **Autentikasi Admin:** Panel `/admin` (`POST /api/admin/login`, `GET /api/admin/status`, `POST /api/admin/routing`, `POST /api/admin/probe`) dilindungi sesi cookie `HttpOnly` dan verifikasi password salted `scrypt` dari `/etc/neon-coin-arena/admin.env` di server VPS (`ADMIN_USERNAME` & `ADMIN_PASSWORD_HASH`, tidak pernah disimpan di Git).
+
 ## Struktur Workspace
 
 - `backend/shared/` — `aws-clients.mjs` (SSM, SQS, SNS, S3, CloudWatch, DynamoDB, API GW lazy clients + mock hook) & `ws-utils.mjs`.

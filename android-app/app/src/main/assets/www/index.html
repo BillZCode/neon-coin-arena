@@ -137,30 +137,6 @@
                   <div id="colorPicker" class="color-picker"></div>
                 </div>
 
-                <details class="server-advanced">
-                  <summary>
-                    <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                      <circle cx="12" cy="12" r="3" />
-                      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
-                    </svg>
-                    <span>Pengaturan Server (Opsional)</span>
-                  </summary>
-                  <div class="server-presets">
-                    <label class="field">
-                      <span>Pilih Server Multiplayer</span>
-                      <select id="serverPreset" class="field-select">
-                        <option value="aws">AWS WebSocket Service (us-east-1)</option>
-                        <option value="vps">Server VPS 24/7</option>
-                        <option value="custom">Endpoint WebSocket Kustom</option>
-                      </select>
-                    </label>
-                    <label class="field">
-                      <span>WebSocket Endpoint URL</span>
-                      <input id="wsUrlInput" type="url" placeholder="wss://... atau ws://..." required />
-                    </label>
-                  </div>
-                </details>
-
                 <div id="lobbyError" class="lobby-error hidden" role="alert"></div>
 
                 <button id="connectBtn" class="btn btn-primary btn-lg btn-glow" type="submit">
@@ -273,18 +249,6 @@
               </svg>
             </button>
           </form>
-        </section>
-
-        <div class="dev-toggle-row">
-          <button id="toggleLogBtn" class="btn btn-ghost btn-xs" type="button">Tampilkan Log Teknis</button>
-        </div>
-
-        <section id="logCard" class="card log-card hidden">
-          <div class="card-header">
-            <h2>WebSocket Traffic</h2>
-            <button id="clearLogBtn" class="btn btn-ghost btn-xs" type="button">Bersihkan</button>
-          </div>
-          <div id="wsLog" class="ws-log"></div>
         </section>
       </aside>
     </main>

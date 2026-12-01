@@ -35,6 +35,7 @@ User=ubuntu
 WorkingDirectory=${APP_DIR}/vps-server
 Environment=PORT=${VPS_PORT}
 Environment=HOST=0.0.0.0
+EnvironmentFile=-/etc/neon-coin-arena/admin.env
 ExecStart=/usr/bin/node ${APP_DIR}/vps-server/server.mjs
 Restart=always
 RestartSec=3

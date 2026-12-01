@@ -9,6 +9,7 @@ __pycache__/
 frontend/config.js
 desktop-app/web/config.js
 android-app/app/src/main/assets/www/config.js
+vps-server/routing-config.json
 .env
 .env.*
 

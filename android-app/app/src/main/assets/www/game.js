@@ -44,8 +44,6 @@
   const lobbyOverlay = document.getElementById("lobbyOverlay");
   const joinForm = document.getElementById("joinForm");
   const nameInput = document.getElementById("nameInput");
-  const serverPreset = document.getElementById("serverPreset");
-  const wsUrlInput = document.getElementById("wsUrlInput");
   const colorPicker = document.getElementById("colorPicker");
   const lobbyError = document.getElementById("lobbyError");
   const downloadAppLink = document.getElementById("downloadAppLink");
@@ -75,14 +73,18 @@
   const chatInput = document.getElementById("chatInput");
   const chatSendBtn = document.getElementById("chatSendBtn");
   const quickChatBtns = document.querySelectorAll("[data-chat]");
-  const logCard = document.getElementById("logCard");
-  const toggleLogBtn = document.getElementById("toggleLogBtn");
-  const wsLog = document.getElementById("wsLog");
-  const clearLogBtn = document.getElementById("clearLogBtn");
 
   // State
   let ws = null;
   let selfId = null;
+  let activeWsUrl = "";
+  let connectAttemptId = 0;
+  let activeRouting = {
+    mode: "auto",
+    primaryWsUrl: AWS_WS_URL,
+    fallbackWsUrl: VPS_WS_URL,
+    httpApiUrl: AWS_HTTP_API_URL,
+  };
   let selectedColor = COLORS[0];
   let soundEnabled = true;
   let audioCtx = null;
@@ -154,57 +156,79 @@
     downloadAppLink.classList.add("hidden");
   }
 
-  function syncPresetFromUrl(url) {
-    if (serverPreset) {
-      if (url === AWS_WS_URL) {
-        serverPreset.value = "aws";
-      } else if (VPS_WS_URL && url === VPS_WS_URL) {
-        serverPreset.value = "vps";
-      } else {
-        serverPreset.value = "custom";
-      }
-    }
-  }
-
   function showLobbyError(message) {
     lobbyError.textContent = message;
     lobbyError.classList.remove("hidden");
   }
 
-  const randomTag = Math.floor(100 + Math.random() * 900);
-  nameInput.value = localStorage.getItem("ws_game_name") || `Cyber-${randomTag}`;
-  const isVpsHost = Boolean(VPS_HOST && window.location.hostname === VPS_HOST);
-  const isPlaceholderAws = AWS_WS_URL.includes("YOUR_API_ID");
-  const autoWsUrl = isVpsHost
-    ? SAME_ORIGIN_WS_URL || VPS_WS_URL
-    : !isPlaceholderAws
-      ? AWS_WS_URL
-      : VPS_WS_URL || AWS_WS_URL;
-  const storedUrl = localStorage.getItem("ws_game_url");
-  const initialUrl =
-    storedUrl &&
-    (storedUrl.startsWith("wss://") || storedUrl.startsWith("ws://")) &&
-    !storedUrl.includes("YOUR_API_ID")
-      ? storedUrl
-      : autoWsUrl;
-  wsUrlInput.value = initialUrl;
-  syncPresetFromUrl(initialUrl);
-
-  if (serverPreset) {
-    serverPreset.addEventListener("change", () => {
-      if (serverPreset.value === "aws") {
-        wsUrlInput.value = AWS_WS_URL;
-      } else if (serverPreset.value === "vps" && VPS_WS_URL) {
-        wsUrlInput.value = VPS_WS_URL;
-      } else {
-        wsUrlInput.focus();
-      }
-    });
+  function isValidEndpoint(url) {
+    return (
+      typeof url === "string" &&
+      (url.startsWith("wss://") || url.startsWith("ws://")) &&
+      !url.includes("YOUR_API_ID")
+    );
   }
 
-  wsUrlInput.addEventListener("input", () => {
-    syncPresetFromUrl(wsUrlInput.value.trim());
-  });
+  function resolveControlBaseHttp() {
+    if (VPS_WS_URL) {
+      return VPS_WS_URL
+        .replace(/^ws:/i, "http:")
+        .replace(/^wss:/i, "https:")
+        .replace(/\/ws$/, "");
+    }
+    if (window.location.protocol.startsWith("http")) {
+      return window.location.origin;
+    }
+    return "";
+  }
+
+  async function fetchRoutingPolicy() {
+    const base = resolveControlBaseHttp();
+    if (!base) return activeRouting;
+    const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), 1600) : null;
+    try {
+      const res = await fetch(`${base}/api/routing`, {
+        cache: "no-store",
+        signal: ctrl ? ctrl.signal : undefined,
+      });
+      if (res.ok) {
+        const data = await res.json();
+        activeRouting = {
+          mode: data.mode || "auto",
+          primaryWsUrl: data.primaryWsUrl || AWS_WS_URL,
+          fallbackWsUrl: data.fallbackWsUrl || VPS_WS_URL,
+          httpApiUrl: data.httpApiUrl || AWS_HTTP_API_URL,
+        };
+      }
+    } catch {
+      // Fallback cleanly to embedded config.js routing
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+    return activeRouting;
+  }
+
+  function buildFailoverCandidates(policy) {
+    const list = [];
+    const pushUnique = (u) => {
+      if (isValidEndpoint(u) && !list.includes(u)) list.push(u);
+    };
+    if (policy.mode === "aws") {
+      pushUnique(policy.primaryWsUrl);
+    } else if (policy.mode === "vps") {
+      pushUnique(policy.fallbackWsUrl);
+    } else {
+      // Automatic Load Balancer: AWS Primary first -> VPS Fallback
+      pushUnique(policy.primaryWsUrl);
+      pushUnique(policy.fallbackWsUrl);
+    }
+    return list;
+  }
+
+  const randomTag = Math.floor(100 + Math.random() * 900);
+  nameInput.value = localStorage.getItem("ws_game_name") || `Cyber-${randomTag}`;
+  fetchRoutingPolicy();
 
   COLORS.forEach((c, idx) => {
     const btn = document.createElement("button");
@@ -264,25 +288,9 @@
     soundBtn.style.opacity = soundEnabled ? "1" : "0.65";
   });
 
-  function appendLog(dir, msg) {
-    const el = document.createElement("div");
-    el.className = dir === "out" ? "log-out" : dir === "in" ? "log-in" : "log-err";
-    const t = new Date().toLocaleTimeString("en-GB", { hour12: false });
-    const short = msg.length > 110 ? msg.slice(0, 110) + "…" : msg;
-    el.textContent = `[${t}] ${dir === "out" ? "→" : dir === "in" ? "←" : "!"} ${short}`;
-    wsLog.appendChild(el);
-    while (wsLog.children.length > 45) wsLog.removeChild(wsLog.firstChild);
-    wsLog.scrollTop = wsLog.scrollHeight;
+  function appendLog() {
+    // Technical traffic log is disabled for standard player UI
   }
-
-  clearLogBtn.addEventListener("click", () => {
-    wsLog.innerHTML = "";
-  });
-
-  toggleLogBtn.addEventListener("click", () => {
-    const hidden = logCard.classList.toggle("hidden");
-    toggleLogBtn.textContent = hidden ? "Tampilkan Log Teknis" : "Sembunyikan Log Teknis";
-  });
 
   quickChatBtns.forEach((btn) => {
     btn.addEventListener("click", () => {
@@ -428,18 +436,13 @@
   }
 
   function resolveHttpLeaderboardUrl() {
-    const curWs = wsUrlInput?.value?.trim() || "";
-    const hasAwsHttp = AWS_HTTP_API_URL && !AWS_HTTP_API_URL.includes("YOUR_HTTP_API_ID");
-    if (hasAwsHttp && curWs.includes(".amazonaws.com")) {
-      return `${AWS_HTTP_API_URL.replace(/\/$/, "")}/leaderboard`;
+    const httpApi = activeRouting.httpApiUrl || AWS_HTTP_API_URL;
+    const hasAwsHttp = httpApi && !httpApi.includes("YOUR_HTTP_API_ID");
+    if (hasAwsHttp && activeWsUrl.includes(".amazonaws.com")) {
+      return `${httpApi.replace(/\/$/, "")}/leaderboard`;
     }
-    if (VPS_WS_URL) {
-      return VPS_WS_URL.replace(/^ws:/i, "http:").replace(/^wss:/i, "https:").replace(/\/ws$/, "/api/leaderboard");
-    }
-    if (window.location.protocol.startsWith("http")) {
-      return `${window.location.origin}/api/leaderboard`;
-    }
-    return "";
+    const base = resolveControlBaseHttp();
+    return base ? `${base}/api/leaderboard` : "";
   }
 
   async function refreshHallOfFame() {
@@ -673,6 +676,7 @@
   }
 
   function disconnectClean() {
+    connectAttemptId += 1;
     if (pingTimer) {
       clearInterval(pingTimer);
       pingTimer = null;
@@ -680,10 +684,13 @@
     if (ws) {
       ws.onclose = null;
       ws.onerror = null;
+      ws.onmessage = null;
+      ws.onopen = null;
       ws.close(1000, "Player left");
       ws = null;
     }
     selfId = null;
+    activeWsUrl = "";
     comboCount = 0;
     comboUntil = 0;
     if (comboBadge) comboBadge.classList.add("hidden");
@@ -696,75 +703,130 @@
     updateLeaderboard();
   }
 
-  joinForm.addEventListener("submit", (e) => {
+  function tryConnectCandidate(attemptId, nickname, candidates, idx) {
+    if (attemptId !== connectAttemptId) return;
+    if (idx >= candidates.length) {
+      disconnectClean();
+      showLobbyError("Tidak dapat terhubung ke server game saat ini. Silakan coba lagi sebentar.");
+      return;
+    }
+
+    const url = candidates[idx];
+    let joined = false;
+    let failedOver = false;
+    let socket;
+
+    const failOverNext = () => {
+      if (failedOver || attemptId !== connectAttemptId) return;
+      failedOver = true;
+      clearTimeout(handshakeTimer);
+      if (pingTimer) {
+        clearInterval(pingTimer);
+        pingTimer = null;
+      }
+      if (socket) {
+        socket.onopen = null;
+        socket.onmessage = null;
+        socket.onerror = null;
+        socket.onclose = null;
+        try {
+          socket.close();
+        } catch {
+          // ignore
+        }
+      }
+      if (ws === socket) ws = null;
+      tryConnectCandidate(attemptId, nickname, candidates, idx + 1);
+    };
+
+    const handshakeTimer = setTimeout(() => {
+      if (!joined) failOverNext();
+    }, 7000);
+
+    try {
+      socket = new WebSocket(url);
+      ws = socket;
+    } catch {
+      failOverNext();
+      return;
+    }
+
+    socket.onopen = () => {
+      if (attemptId !== connectAttemptId) {
+        socket.close();
+        return;
+      }
+      activeWsUrl = url;
+      sendWs({ action: "join", name: nickname, color: selectedColor });
+      sendWs({ action: "ping", clientTs: Date.now() });
+      pingTimer = setInterval(() => {
+        if (ws === socket && socket.readyState === WebSocket.OPEN) {
+          socket.send(JSON.stringify({ action: "ping", clientTs: Date.now() }));
+        }
+      }, 8000);
+    };
+
+    socket.onmessage = (evt) => {
+      if (attemptId !== connectAttemptId) return;
+      try {
+        const msg = JSON.parse(evt.data);
+        if (msg.type === "welcome") {
+          joined = true;
+          clearTimeout(handshakeTimer);
+        }
+        handleServerMessage(msg);
+      } catch {
+        // ignore malformed frame
+      }
+    };
+
+    socket.onerror = () => {
+      if (!joined) {
+        failOverNext();
+      }
+    };
+
+    socket.onclose = () => {
+      if (attemptId !== connectAttemptId) return;
+      clearTimeout(handshakeTimer);
+      if (!joined) {
+        failOverNext();
+      } else {
+        disconnectClean();
+      }
+    };
+  }
+
+  joinForm.addEventListener("submit", async (e) => {
     e.preventDefault();
     ensureAudio();
     const nickname = nameInput.value.trim();
-    const url = wsUrlInput.value.trim();
-
-    if (!url.startsWith("wss://") && !url.startsWith("ws://")) {
-      showLobbyError("URL harus diawali wss:// atau ws://");
-      return;
-    }
-    if (url.includes("YOUR_API_ID")) {
-      showLobbyError("Silakan pilih server yang valid di Pengaturan Server.");
-      return;
-    }
+    if (!nickname) return;
 
     lobbyError.classList.add("hidden");
     localStorage.setItem("ws_game_name", nickname);
-    localStorage.setItem("ws_game_url", url);
-    syncPresetFromUrl(url);
 
     if (ws) {
       ws.onclose = null;
       ws.onerror = null;
       ws.close();
+      ws = null;
     }
     connectBtn.disabled = true;
     setConnectionStatus("connecting", "Connecting...");
 
-    try {
-      ws = new WebSocket(url);
-    } catch (err) {
-      showLobbyError(`Gagal membuka koneksi: ${err.message}`);
-      setConnectionStatus("offline", "Disconnected");
-      connectBtn.disabled = false;
+    const attemptId = ++connectAttemptId;
+    const policy = await fetchRoutingPolicy();
+    if (attemptId !== connectAttemptId) return;
+
+    const candidates = buildFailoverCandidates(policy);
+    if (candidates.length === 0) {
+      disconnectClean();
+      showLobbyError("Server game belum tersedia saat ini.");
       return;
     }
 
-    ws.onopen = () => {
-      appendLog("in", "$connect OK -> sending join");
-      sendWs({ action: "join", name: nickname, color: selectedColor });
-      sendWs({ action: "ping", clientTs: Date.now() });
-      pingTimer = setInterval(() => {
-        if (ws && ws.readyState === WebSocket.OPEN) {
-          ws.send(JSON.stringify({ action: "ping", clientTs: Date.now() }));
-        }
-      }, 8000);
-    };
-
-    ws.onmessage = (evt) => {
-      try {
-        const msg = JSON.parse(evt.data);
-        if (msg.type !== "player_moved" && msg.type !== "pong") {
-          appendLog("in", evt.data);
-        }
-        handleServerMessage(msg);
-      } catch (err) {
-        appendLog("err", `Parse error: ${err.message}`);
-      }
-    };
-
-    ws.onerror = () => {
-      showLobbyError("Gagal terhubung ke server. Silakan coba lagi.");
-      appendLog("err", "WebSocket error");
-    };
-
-    ws.onclose = () => {
-      appendLog("err", "$disconnect / Socket closed");
-      disconnectClean();
-    };
+    tryConnectCandidate(attemptId, nickname, candidates, 0);
   });
 
   disconnectBtn.addEventListener("click", () => {
@@ -796,7 +858,7 @@
   dashBtn.addEventListener("click", triggerDash);
 
   window.addEventListener("keydown", (e) => {
-    if (document.activeElement === chatInput || document.activeElement === nameInput || document.activeElement === wsUrlInput) {
+    if (document.activeElement === chatInput || document.activeElement === nameInput) {
       if (e.key === "Escape") document.activeElement.blur();
       return;
     }

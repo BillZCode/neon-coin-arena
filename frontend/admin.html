@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Admin Panel — Neon Coin Arena Load Balancer</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='44' fill='%230b1224' stroke='%2338bdf8' stroke-width='6'/><circle cx='50' cy='50' r='26' fill='%23fbbf24'/><path d='M54 32 L40 52 L50 52 L46 68 L60 48 L50 48 Z' fill='%230b1224'/></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Orbitron:wght@600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    .admin-shell {
+      position: relative;
+      z-index: 1;
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 20px 20px 36px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .admin-login-wrap {
+      max-width: 430px;
+      margin: 36px auto 0;
+      width: 100%;
+    }
+    .admin-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 14px;
+    }
+    .stat-card {
+      background: var(--panel);
+      backdrop-filter: blur(18px);
+      border: 1px solid var(--border);
+      border-radius: 15px;
+      padding: 15px 17px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .stat-label {
+      font-size: 0.76rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .stat-val {
+      font-family: var(--font-display);
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: #f8fafc;
+    }
+    .probe-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+    }
+    .probe-box {
+      background: rgba(4, 8, 20, 0.72);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 13px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .probe-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.84rem;
+      font-weight: 700;
+    }
+    .probe-url {
+      font-family: var(--font-mono);
+      font-size: 0.73rem;
+      color: var(--muted);
+      word-break: break-all;
+    }
+    .badge-ok {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: #a7f3d0;
+      background: rgba(16, 185, 129, 0.16);
+      border: 1px solid rgba(52, 211, 153, 0.45);
+      padding: 2px 9px;
+      border-radius: 999px;
+    }
+    .badge-down {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: #fecdd3;
+      background: rgba(251, 113, 133, 0.15);
+      border: 1px solid rgba(251, 113, 133, 0.45);
+      padding: 2px 9px;
+      border-radius: 999px;
+    }
+    .alert-ok {
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(52, 211, 153, 0.45);
+      color: #a7f3d0;
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 0.82rem;
+    }
+    .admin-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="ambient-orb orb-1"></div>
+    <div class="ambient-orb orb-2"></div>
+    <div class="ambient-grid"></div>
+  </div>
+
+  <div class="admin-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 40 40" fill="none">
+            <rect x="2" y="2" width="36" height="36" rx="11" fill="#0b1329" stroke="#38bdf8" stroke-width="2" />
+            <circle cx="20" cy="20" r="10.5" fill="#fbbf24" />
+            <path d="M21.8 13.5L15.6 21H20.1L18.2 26.5L24.4 19H19.9L21.8 13.5Z" fill="#091024" />
+          </svg>
+        </div>
+        <h1>Admin Load Balancer</h1>
+      </div>
+      <div class="hud-pills">
+        <a class="btn btn-ghost" href="/">Kembali ke Game</a>
+        <button id="logoutBtn" class="btn btn-danger hidden" type="button">Logout</button>
+      </div>
+    </header>
+
+    <!-- Login View -->
+    <section id="loginView" class="admin-login-wrap">
+      <div class="card">
+        <div class="card-header">
+          <h2>Login Administrator</h2>
+          <span class="mini-note" style="color:var(--muted);font-size:0.76rem;">Akses Terbatas</span>
+        </div>
+        <p class="lobby-sub">
+          Hanya administrator yang dapat mengatur mode load balancer dan endpoint server AWS/VPS.
+        </p>
+        <form id="loginForm" class="lobby-form">
+          <label class="field">
+            <span>Username</span>
+            <input id="adminUser" type="text" autocomplete="username" required />
+          </label>
+          <label class="field">
+            <span>Password</span>
+            <input id="adminPass" type="password" autocomplete="current-password" required />
+          </label>
+          <div id="loginError" class="lobby-error hidden" role="alert"></div>
+          <button id="loginBtn" class="btn btn-primary btn-lg" type="submit">Masuk Dashboard Admin</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- Authenticated Dashboard -->
+    <div id="dashboardView" class="hidden" style="display:flex;flex-direction:column;gap:16px;">
+      <section class="admin-grid">
+        <div class="stat-card">
+          <span class="stat-label">Mode Routing Aktif</span>
+          <span id="statMode" class="stat-val">AUTO</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Pemain VPS Online</span>
+          <span id="statPlayers" class="stat-val">0</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Uptime Control Server</span>
+          <span id="statUptime" class="stat-val">0m</span>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <h2>Status Kesehatan Node (AWS Primary vs VPS Fallback)</h2>
+          <button id="probeBtn" class="btn btn-accent btn-xs" type="button">Cek Status Sekarang</button>
+        </div>
+        <div class="probe-grid">
+          <div class="probe-box">
+            <div class="probe-head">
+              <span>Primary: AWS WebSocket</span>
+              <span id="probePrimaryBadge" class="badge-down">Belum dicek</span>
+            </div>
+            <div id="probePrimaryUrl" class="probe-url">-</div>
+            <div id="probePrimaryDetail" class="probe-url"></div>
+          </div>
+          <div class="probe-box">
+            <div class="probe-head">
+              <span>Fallback: VPS 24/7</span>
+              <span id="probeFallbackBadge" class="badge-down">Belum dicek</span>
+            </div>
+            <div id="probeFallbackUrl" class="probe-url">-</div>
+            <div id="probeFallbackDetail" class="probe-url"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <h2>Konfigurasi Load Balancer &amp; Endpoint</h2>
+          <span id="updatedInfo" style="color:var(--muted);font-size:0.75rem;"></span>
+        </div>
+        <form id="routingForm" class="lobby-form">
+          <label class="field">
+            <span>Kebijakan Pemilihan Server untuk Semua Pemain</span>
+            <select id="modeSelect" class="field-select">
+              <option value="auto">Auto Load Balancer (Utama AWS → Otomatis Failover ke VPS jika AWS mati)</option>
+              <option value="aws">Paksa AWS WebSocket Saja</option>
+              <option value="vps">Paksa Server VPS 24/7 Saja</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Primary WebSocket URL (AWS API Gateway)</span>
+            <input id="primaryWsInput" type="url" placeholder="wss://...execute-api.us-east-1.amazonaws.com/dev" />
+          </label>
+          <label class="field">
+            <span>Fallback WebSocket URL (VPS 24/7)</span>
+            <input id="fallbackWsInput" type="url" placeholder="ws://.../ws" />
+          </label>
+          <label class="field">
+            <span>AWS HTTP API URL (Opsional untuk Hall of Fame)</span>
+            <input id="httpApiInput" type="url" placeholder="https://...execute-api.us-east-1.amazonaws.com" />
+          </label>
+          <div id="saveError" class="lobby-error hidden" role="alert"></div>
+          <div id="saveOk" class="alert-ok hidden" role="status"></div>
+          <div class="admin-actions">
+            <span style="font-size:0.78rem;color:var(--muted);">
+              Perubahan langsung berlaku ke semua pemain Web, Android APK, Windows EXE, Linux &amp; macOS.
+            </span>
+            <button id="saveRoutingBtn" class="btn btn-primary" type="submit">Simpan Konfigurasi</button>
+          </div>
+        </form>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const loginView = document.getElementById("loginView");
+    const dashboardView = document.getElementById("dashboardView");
+    const logoutBtn = document.getElementById("logoutBtn");
+    const loginForm = document.getElementById("loginForm");
+    const loginError = document.getElementById("loginError");
+    const adminUser = document.getElementById("adminUser");
+    const adminPass = document.getElementById("adminPass");
+    const statMode = document.getElementById("statMode");
+    const statPlayers = document.getElementById("statPlayers");
+    const statUptime = document.getElementById("statUptime");
+    const modeSelect = document.getElementById("modeSelect");
+    const primaryWsInput = document.getElementById("primaryWsInput");
+    const fallbackWsInput = document.getElementById("fallbackWsInput");
+    const httpApiInput = document.getElementById("httpApiInput");
+    const updatedInfo = document.getElementById("updatedInfo");
+    const routingForm = document.getElementById("routingForm");
+    const saveError = document.getElementById("saveError");
+    const saveOk = document.getElementById("saveOk");
+    const probeBtn = document.getElementById("probeBtn");
+    const probePrimaryBadge = document.getElementById("probePrimaryBadge");
+    const probePrimaryUrl = document.getElementById("probePrimaryUrl");
+    const probePrimaryDetail = document.getElementById("probePrimaryDetail");
+    const probeFallbackBadge = document.getElementById("probeFallbackBadge");
+    const probeFallbackUrl = document.getElementById("probeFallbackUrl");
+    const probeFallbackDetail = document.getElementById("probeFallbackDetail");
+
+    function formatMode(m) {
+      if (m === "aws") return "AWS ONLY";
+      if (m === "vps") return "VPS ONLY";
+      return "AUTO (AWS → VPS)";
+    }
+
+    function formatUptime(sec) {
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      return h > 0 ? `${h}j ${m}m` : `${m}m ${sec % 60}d`;
+    }
+
+    function applyStatus(data) {
+      const r = data.routing || {};
+      statMode.textContent = formatMode(r.mode);
+      statPlayers.textContent = String(data.live?.players ?? 0);
+      statUptime.textContent = formatUptime(data.uptimeSec || 0);
+      modeSelect.value = r.mode || "auto";
+      primaryWsInput.value = r.primaryWsUrl || "";
+      fallbackWsInput.value = r.fallbackWsUrl || "";
+      httpApiInput.value = r.httpApiUrl || "";
+      probePrimaryUrl.textContent = r.primaryWsUrl || "-";
+      probeFallbackUrl.textContent = r.fallbackWsUrl || "-";
+      if (r.updatedAt) {
+        updatedInfo.textContent = `Diperbarui: ${new Date(r.updatedAt).toLocaleString("id-ID")} (${r.updatedBy || "admin"})`;
+      }
+    }
+
+    async function runProbe() {
+      probeBtn.disabled = true;
+      probeBtn.textContent = "Mengecek...";
+      try {
+        const res = await fetch("/api/admin/probe", { method: "POST" });
+        if (!res.ok) return;
+        const data = await res.json();
+        const renderNode = (badgeEl, urlEl, detailEl, node) => {
+          urlEl.textContent = node.url || "-";
+          if (node.ok) {
+            badgeEl.className = "badge-ok";
+            badgeEl.textContent = `ONLINE • ${node.latencyMs} ms`;
+            detailEl.textContent = `HTTP ${node.statusCode} Switching Protocols`;
+          } else {
+            badgeEl.className = "badge-down";
+            badgeEl.textContent = node.statusCode ? `OFFLINE (${node.statusCode})` : "OFFLINE";
+            detailEl.textContent = node.error || "Tidak merespons";
+          }
+        };
+        renderNode(probePrimaryBadge, probePrimaryUrl, probePrimaryDetail, data.primary);
+        renderNode(probeFallbackBadge, probeFallbackUrl, probeFallbackDetail, data.fallback);
+      } finally {
+        probeBtn.disabled = false;
+        probeBtn.textContent = "Cek Status Sekarang";
+      }
+    }
+
+    async function loadDashboard() {
+      const res = await fetch("/api/admin/status", { cache: "no-store" });
+      if (!res.ok) {
+        loginView.classList.remove("hidden");
+        dashboardView.classList.add("hidden");
+        logoutBtn.classList.add("hidden");
+        return false;
+      }
+      const data = await res.json();
+      loginView.classList.add("hidden");
+      dashboardView.classList.remove("hidden");
+      logoutBtn.classList.remove("hidden");
+      applyStatus(data);
+      runProbe();
+      return true;
+    }
+
+    loginForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      loginError.classList.add("hidden");
+      const res = await fetch("/api/admin/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username: adminUser.value.trim(), password: adminPass.value }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        loginError.textContent = data.error || "Login gagal.";
+        loginError.classList.remove("hidden");
+        return;
+      }
+      adminPass.value = "";
+      await loadDashboard();
+    });
+
+    routingForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      saveError.classList.add("hidden");
+      saveOk.classList.add("hidden");
+      const res = await fetch("/api/admin/routing", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mode: modeSelect.value,
+          primaryWsUrl: primaryWsInput.value.trim(),
+          fallbackWsUrl: fallbackWsInput.value.trim(),
+          httpApiUrl: httpApiInput.value.trim(),
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        saveError.textContent = data.error || "Gagal menyimpan konfigurasi.";
+        saveError.classList.remove("hidden");
+        return;
+      }
+      saveOk.textContent = "Konfigurasi load balancer tersimpan dan langsung aktif untuk seluruh pemain.";
+      saveOk.classList.remove("hidden");
+      await loadDashboard();
+    });
+
+    probeBtn.addEventListener("click", runProbe);
+
+    logoutBtn.addEventListener("click", async () => {
+      await fetch("/api/admin/logout", { method: "POST" });
+      await loadDashboard();
+    });
+
+    loadDashboard();
+  </script>
+</body>
+</html>
