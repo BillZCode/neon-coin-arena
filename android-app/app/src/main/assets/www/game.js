@@ -169,7 +169,18 @@
     );
   }
 
+  function isLocalhostHost(hostname) {
+    return hostname === "127.0.0.1" || hostname === "localhost" || hostname === "::1";
+  }
+
   function resolveControlBaseHttp() {
+    if (
+      !isEmbeddedApp &&
+      window.location.protocol.startsWith("http") &&
+      !isLocalhostHost(window.location.hostname)
+    ) {
+      return window.location.origin;
+    }
     if (VPS_WS_URL) {
       return VPS_WS_URL
         .replace(/^ws:/i, "http:")
@@ -209,19 +220,33 @@
     return activeRouting;
   }
 
+  function normalizeFallbackForPageProtocol(url) {
+    const isHttpsPage = window.location.protocol === "https:";
+    const canUseSameOriginWs =
+      !isEmbeddedApp &&
+      SAME_ORIGIN_WS_URL &&
+      !isLocalhostHost(window.location.hostname);
+
+    if (isHttpsPage && typeof url === "string" && url.startsWith("ws://")) {
+      return canUseSameOriginWs ? SAME_ORIGIN_WS_URL : "";
+    }
+    return url || (canUseSameOriginWs ? SAME_ORIGIN_WS_URL : "");
+  }
+
   function buildFailoverCandidates(policy) {
     const list = [];
     const pushUnique = (u) => {
       if (isValidEndpoint(u) && !list.includes(u)) list.push(u);
     };
+    const safeFallback = normalizeFallbackForPageProtocol(policy.fallbackWsUrl);
     if (policy.mode === "aws") {
       pushUnique(policy.primaryWsUrl);
     } else if (policy.mode === "vps") {
-      pushUnique(policy.fallbackWsUrl);
+      pushUnique(safeFallback);
     } else {
       // Automatic Load Balancer: AWS Primary first -> VPS Fallback
       pushUnique(policy.primaryWsUrl);
-      pushUnique(policy.fallbackWsUrl);
+      pushUnique(safeFallback);
     }
     return list;
   }

@@ -135,7 +135,7 @@
         <h1>Admin Load Balancer</h1>
       </div>
       <div class="hud-pills">
-        <a class="btn btn-ghost" href="/">Kembali ke Game</a>
+        <a id="backToGameLink" class="btn btn-ghost" href="/">Kembali ke Game</a>
         <button id="logoutBtn" class="btn btn-danger hidden" type="button">Logout</button>
       </div>
     </header>
@@ -249,7 +249,13 @@
   <script>
     const loginView = document.getElementById("loginView");
     const dashboardView = document.getElementById("dashboardView");
+    const backToGameLink = document.getElementById("backToGameLink");
     const logoutBtn = document.getElementById("logoutBtn");
+
+    if (backToGameLink && /^admin(-game)?\./i.test(window.location.hostname)) {
+      const rootDomain = window.location.hostname.replace(/^admin(-game)?\./i, "");
+      backToGameLink.href = `${window.location.protocol}//game.${rootDomain}/`;
+    }
     const loginForm = document.getElementById("loginForm");
     const loginError = document.getElementById("loginError");
     const adminUser = document.getElementById("adminUser");

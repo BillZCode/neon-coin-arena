@@ -365,6 +365,12 @@ export function createAdminController({
         expiresAt: Date.now() + SESSION_TTL_MS,
       });
 
+      const forwardedProto = String(req.headers["x-forwarded-proto"] || "")
+        .split(",")[0]
+        .trim()
+        .toLowerCase();
+      const isSecureReq = forwardedProto === "https" || Boolean(req.socket?.encrypted);
+
       const cookieParts = [
         `${SESSION_COOKIE}=${token}`,
         "HttpOnly",
@@ -372,6 +378,7 @@ export function createAdminController({
         "SameSite=Strict",
         `Max-Age=${Math.floor(SESSION_TTL_MS / 1000)}`,
       ];
+      if (isSecureReq) cookieParts.push("Secure");
       sendJson(
         res,
         200,
@@ -384,11 +391,24 @@ export function createAdminController({
     if (pathname === "/api/admin/logout" && req.method === "POST") {
       const sess = getSession(req);
       if (sess) sessions.delete(sess.token);
+      const forwardedProto = String(req.headers["x-forwarded-proto"] || "")
+        .split(",")[0]
+        .trim()
+        .toLowerCase();
+      const isSecureReq = forwardedProto === "https" || Boolean(req.socket?.encrypted);
+      const clearParts = [
+        `${SESSION_COOKIE}=`,
+        "HttpOnly",
+        "Path=/",
+        "SameSite=Strict",
+        "Max-Age=0",
+      ];
+      if (isSecureReq) clearParts.push("Secure");
       sendJson(
         res,
         200,
         { ok: true },
-        { "Set-Cookie": `${SESSION_COOKIE}=; HttpOnly; Path=/; SameSite=Strict; Max-Age=0` }
+        { "Set-Cookie": clearParts.join("; ") }
       );
       return true;
     }
