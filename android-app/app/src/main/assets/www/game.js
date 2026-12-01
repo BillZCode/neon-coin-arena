@@ -11,7 +11,7 @@
   const VPS_WS_URL = APP_CFG.VPS_WS_URL || SAME_ORIGIN_WS_URL;
   const ARENA_W = 960;
   const ARENA_H = 600;
-  const PLAYER_RADIUS = 17;
+  const PLAYER_RADIUS = 18;
   const PICKUP_RADIUS = 30;
   const BASE_SPEED = 275;
   const DASH_SPEED = 560;
@@ -137,8 +137,7 @@
 
   function updateAvatarPreview() {
     if (avatarPreviewOrb) {
-      avatarPreviewOrb.style.background = selectedColor;
-      avatarPreviewOrb.style.boxShadow = `0 0 24px ${selectedColor}`;
+      avatarPreviewOrb.style.setProperty("--pac-color", selectedColor);
     }
     if (avatarPreviewTag) {
       const label = nameInput.value.trim() || "Player";
@@ -610,6 +609,7 @@
         if (collector) {
           collector.score = msg.newScore;
           collector.coinsCollected = msg.coinsCollected;
+          collector.eatPulseUntil = performance.now() + 280;
         }
         const style = COIN_STYLE[msg.kind] || COIN_STYLE.gold;
         const isBigLoot = msg.kind === "star" || msg.kind === "boost";
@@ -908,13 +908,20 @@
       }
     }
 
-    // Smooth remote player interpolation & neon motion trails
+    // Smooth remote player interpolation, Pac-Man chomp phase & neon motion trails
     const alpha = Math.min(1, dt * 14);
     for (const p of players.values()) {
       if (p.id !== selfId) {
         p.x += (p.tx - p.x) * alpha;
         p.y += (p.ty - p.y) * alpha;
       }
+      const stepDist = Math.hypot(p.x - (p.prevX ?? p.x), p.y - (p.prevY ?? p.y));
+      p.prevX = p.x;
+      p.prevY = p.y;
+      p.isMoving = stepDist > 0.35;
+      const chompSpeed = p.isMoving ? (p.boosting ? 24 : 15) : 5.5;
+      p.chompPhase = (p.chompPhase || 0) + dt * chompSpeed;
+
       if (!p.trail) p.trail = [];
       const last = p.trail[p.trail.length - 1];
       if (!last || Math.hypot(p.x - last.x, p.y - last.y) > 4.5) {
@@ -1230,46 +1237,55 @@
         ctx.stroke();
       }
 
-      // Layered orb body
+      // Animated Neon Pac-Man character (mouth opens & closes)
+      const osc = 0.5 - 0.5 * Math.cos(p.chompPhase || 0);
+      const isEating = Boolean(p.eatPulseUntil && now < p.eatPulseUntil);
+      const mouthAngle = isEating
+        ? 0.1 + 0.62 * osc
+        : p.isMoving
+          ? 0.05 + 0.6 * osc
+          : 0.14 + 0.24 * osc;
+
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.dir || 0);
+
       ctx.shadowColor = p.color;
       ctx.shadowBlur = isSelf ? 24 : 14;
       ctx.fillStyle = p.color;
       ctx.beginPath();
-      ctx.arc(p.x, p.y, PLAYER_RADIUS, 0, Math.PI * 2);
+      ctx.moveTo(0, 0);
+      ctx.arc(0, 0, PLAYER_RADIUS, mouthAngle, Math.PI * 2 - mouthAngle);
+      ctx.closePath();
       ctx.fill();
 
-      // Inner specular shine
+      // Inner radial specular highlight
       ctx.shadowBlur = 0;
-      const orbShine = ctx.createRadialGradient(
-        p.x - 5,
-        p.y - 5,
-        2,
-        p.x,
-        p.y,
-        PLAYER_RADIUS
-      );
-      orbShine.addColorStop(0, "rgba(255, 255, 255, 0.55)");
-      orbShine.addColorStop(0.55, "rgba(255, 255, 255, 0.05)");
-      orbShine.addColorStop(1, "rgba(0, 0, 0, 0.25)");
+      const orbShine = ctx.createRadialGradient(-4, -5, 2, 0, 0, PLAYER_RADIUS);
+      orbShine.addColorStop(0, "rgba(255, 255, 255, 0.52)");
+      orbShine.addColorStop(0.55, "rgba(255, 255, 255, 0.06)");
+      orbShine.addColorStop(1, "rgba(0, 0, 0, 0.28)");
       ctx.fillStyle = orbShine;
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, PLAYER_RADIUS, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.lineWidth = isSelf ? 3 : 2;
-      ctx.strokeStyle = isSelf ? "#ffffff" : "rgba(255,255,255,0.6)";
+      ctx.lineWidth = isSelf ? 2.6 : 1.9;
+      ctx.strokeStyle = isSelf ? "#ffffff" : "rgba(255,255,255,0.62)";
+      ctx.lineJoin = "round";
       ctx.stroke();
 
-      // Direction visor
-      const vx = p.x + Math.cos(p.dir || 0) * (PLAYER_RADIUS - 4);
-      const vy = p.y + Math.sin(p.dir || 0) * (PLAYER_RADIUS - 4);
+      // Expressive Pac-Man eye (always upright on the upper half of head)
+      const facingLeft = Math.cos(p.dir || 0) < 0;
+      const eyeY = facingLeft ? 7.2 : -7.2;
       ctx.fillStyle = "#060b18";
       ctx.beginPath();
-      ctx.arc(vx, vy, 4.6, 0, Math.PI * 2);
+      ctx.arc(3.2, eyeY, 3.3, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = "rgba(255,255,255,0.45)";
-      ctx.lineWidth = 1;
-      ctx.stroke();
+      ctx.fillStyle = "rgba(255, 255, 255, 0.88)";
+      ctx.beginPath();
+      ctx.arc(4.2, eyeY + (facingLeft ? 1.0 : -1.0), 1.05, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
 
       // Leader Crown
       if (p.id === leaderId && topScore > 0) {
